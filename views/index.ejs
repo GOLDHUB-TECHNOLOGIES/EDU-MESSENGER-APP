@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduMessenger App</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Welcome to EduMessenger</h1>
+
+        <!-- Message Input Form -->
+        <section class="form-section">
+            <h2>Send a Message</h2>
+            <form id="sendForm">
+                <input type="text" name="name" placeholder="Your name" required>
+                <input type="email" name="email" placeholder="Your email" required>
+                <textarea name="message" placeholder="Your message" required minlength="5"></textarea>
+                <button type="submit">Send</button>
+            </form>
+        </section>
+
+        <!-- Messages Display -->
+        <section class="message-section">
+            <h2>All Messages</h2>
+            <ul id="messagesList">
+                <% if (messages.length === 0) { %>
+                    <li class="empty">
+                        <p>No messages yet. Be the first to send one!</p>
+                    </li>
+                <% } else { %>
+                    <% messages.forEach(msg => { %>
+                        <li class="message-item" data-id="<%= msg._id %>">
+                            <div class="message-header">
+                                <strong><%= msg.name %></strong>
+                                <small><%= new Date(msg.createdAt).toLocaleString() %></small>
+                            </div>
+                            <p><%= msg.message %></p>
+                            <button class="deleteBtn">Delete</button>
+                        </li>
+                    <% }) %>
+                <% } %>
+            </ul>
+        </section>
+    </div>
+
+    <script>
+        const form = document.getElementById("sendForm");
+        const messagesList = document.getElementById("messagesList");
+
+        // Handle form submission
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(form);
+            const data = {
+                name: formData.get("name"),
+                email: formData.get("email"),
+                message: formData.get("message")
+            };
+
+            try {
+                const res = await fetch("/api/messages", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                if (result.success) {
+                    addMessageToDOM(result.data);
+                    form.reset();
+                } else {
+                    alert("Failed to send message");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Error sending message");
+            }
+        });
+
+        // Add message to DOM
+        function addMessageToDOM(msg) {
+            const li = document.createElement("li");
+            li.classList.add("message-item");
+            li.dataset.id = msg._id;
+
+            li.innerHTML = `
+                <div class="message-header">
+                    <strong>${msg.name}</strong>
+                    <small>${new Date(msg.createdAt).toLocaleString()}</small>
+                </div>
+                <p>${msg.message}</p>
+                <button class="deleteBtn">Delete</button>
+            `;
+            messagesList.prepend(li);
+        }
+
+        // Delete message
+        messagesList.addEventListener("click", async (e) => {
+            if (!e.target.classList.contains("deleteBtn")) return;
+
+            const li = e.target.closest(".message-item");
+            const id = li.dataset.id;
+
+            try {
+                const res = await fetch(`/api/messages/${id}`, { method: "DELETE" });
+                const result = await res.json();
+
+                if (result.success) li.remove();
+                else alert("Failed to delete message");
+            } catch (err) {
+                console.error(err);
+                alert("Error deleting message");
+            }
+        });
+    </script>
+</body>
+</html>
